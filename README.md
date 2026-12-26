@@ -1,4 +1,4 @@
-# LED Service 1.0.5 — reference package
+# LED Service 1.0.6 — reference package
 
 Android AIDL service that controls a Pega LED strip over Wi-Fi (HTTP) or BLE,
 plus a sample app that shows the same control screen through three different
@@ -11,31 +11,34 @@ deliverable; the sample UI exists only to make the calls visible.
 
 ## Firmware
 
-Written against the customer build **2.2.8** (`v2.2.8-c1`). Earlier 2.2.x boards
+Written against the customer build **2.2.9** (`v2.2.9-c1`). Earlier 2.2.x boards
 work as well — what changed is the defaults, not the protocol.
 
-| | 2.2.8 |
+| | 2.2.9 |
 |---|---|
 | LEDs lit at boot | **30**, adjustable 1–72 (`maxLedCount` 72; the palette still holds colours for all 72) |
 | BLE bonds | **8** slots; `info.bonds` reports how many are stored (`-1` = store unreadable). A ninth device cannot pair, and an existing bond is never evicted |
 | Unpaired indicator | all lit LEDs blink blue at 1 Hz until a device pairs |
 | Bond recovery | `POST /api/v1/ble/reset` over the board Wi-Fi clears bonds only; holding **BOOT 8 s** also erases the settings |
+| Firmware update | Wi-Fi OTA via `POST /api/v1/ota` (board AP, or the web page's firmware-update card); a bad image rolls back to the previous slot during the 10 s confirmation window |
 
 The matching ESP32 image ships in this package:
-`firmware/Xlightbox-firmware-2.2.8-c1.zip` (`bootloader.bin`, `partitions.bin`,
+`firmware/Xlightbox-firmware-2.2.9-c1.zip` (`bootloader.bin`, `partitions.bin`,
 `boot_app0.bin`, `firmware.bin`, `flash.py`, `README.md`, `README.en.md`, `SHA256SUMS.txt`; `firmware.bin`
-sha256 `60a6849d44fc6896b96654d64ef8ce5ef6f0fd49e1516a9e401eecf4d96a567c`).
+sha256 `b718dda06eede17315fa2fb92bedcfe5d2411c21283f66c26fd761f33f8953ba`).
 Flash it with `python flash.py --port COM5` and press **RESET** once afterwards.
 It is the same artifact as release
-[v2.2.8-c1](https://github.com/abosender/Xlightbox/releases/tag/v2.2.8-c1)
-(zip sha256 `26c9ececb862ad363e4661414cdac769cc8e8ab0de44c1780825021b820d69c1`).
+[v2.2.9-c1](https://github.com/abosender/esp32_led_controller/releases/tag/v2.2.9-c1)
+(zip sha256 `ee0c5b942268d0705ec2bc681e3e070443bc77cb9eb1009abe0f745d4c34a87d`).
+From 2.2.9 the board also accepts Wi-Fi OTA (`POST /api/v1/ota` over its own AP, or the
+web page's firmware-update card); the first 2.2.9 install still needs USB.
 
 ## Download
 
 Published artifacts live in the public releases repo (one branch per version):
 
 ```
-https://github.com/abosender/led_service-releases/releases/download/v1.0.5/led_service-1.0.5.zip
+https://github.com/abosender/led_service-releases/releases/download/v1.0.6/led_service-1.0.6.zip
 ```
 
 The source repo stays private; this package and that branch contain the same files.
@@ -44,14 +47,14 @@ The source repo stays private; this package and that branch contain the same fil
 
 | Path | What it is |
 |---|---|
-| `apk/ledservice-1.0.5.apk` | The service app (`com.pega.ledservice`). Install once, open it once, grant Bluetooth, start it |
-| `apk/sample-1.0.5.apk` | Sample app (`com.pega.ledservice.sample`). Same screen, switch the API mode in the top bar |
-| `aar/aidl-1.0.5.aar` | AIDL contract (`ILedService`, `ILedCallback`, `LedState`, `LedContract`) for your own app |
-| `aar/transport-1.0.5.aar` | Optional HTTP/BLE transports + `LedJson` codec, used by the service and the direct sample modes |
+| `apk/ledservice-1.0.6.apk` | The service app (`com.pega.ledservice`). Install once, open it once, grant Bluetooth, start it |
+| `apk/sample-1.0.6.apk` | Sample app (`com.pega.ledservice.sample`). Same screen, switch the API mode in the top bar |
+| `aar/aidl-1.0.6.aar` | AIDL contract (`ILedService`, `ILedCallback`, `LedState`, `LedContract`) for your own app |
+| `aar/transport-1.0.6.aar` | Optional HTTP/BLE transports + `LedJson` codec, used by the service and the direct sample modes |
 | `docs/` | Integration guides: `README.md` (which path), `web-api.md`, `ble-api.md`, `aidl-service.md`, `architecture.md` |
 | `docs/ubuntu/` | Linux side: `ubuntu.md` (5-minute setup), `linux-ble.md` (BlueZ agent, MTU, framing), `ledctl.py`, `command-builder.html` |
 | `source/` | Complete Gradle project: `:aidl`, `:transport`, `:service`, `:sample` |
-| `firmware/Xlightbox-firmware-2.2.8-c1.zip` | ESP32 image for firmware 2.2.8 (`bootloader.bin`, `partitions.bin`, `boot_app0.bin`, `firmware.bin`, `flash.py`, Chinese + English README) |
+| `firmware/Xlightbox-firmware-2.2.9-c1.zip` | ESP32 image for firmware 2.2.9 (`bootloader.bin`, `partitions.bin`, `boot_app0.bin`, `firmware.bin`, `flash.py`, Chinese + English README) |
 | `SHA256SUMS.txt` | Checksums of every file in this package |
 
 ## Three ways to integrate
@@ -68,10 +71,10 @@ the service owns the radio.
 
 ## Quick start (5 minutes)
 
-1. `adb install -r apk/ledservice-1.0.5.apk`
+1. `adb install -r apk/ledservice-1.0.6.apk`
 2. Open **LED Service** once → **Grant Bluetooth** → **Start service**.
    It auto-starts at boot afterwards and keeps a foreground notification.
-3. `adb install -r apk/sample-1.0.5.apk`
+3. `adb install -r apk/sample-1.0.6.apk`
 4. Open **LED Service Sample**. In the top bar choose:
    - `AIDL` → tap **Wi-Fi** or **BLE**; the service connects.
    - `Wi-Fi direct` → only the Wi-Fi pill is shown; the tablet must already be
@@ -128,7 +131,7 @@ Artifacts: `service/build/outputs/apk/debug/service-debug.apk`,
 The AIDL AAR: `./gradlew :aidl:assembleDebug` →
 `aidl/build/outputs/aar/aidl-debug.aar`.
 
-## What changed in 1.0.5
+## What changed in 1.0.6
 
 - First numbered customer drop aligned with firmware **2.2.8**: the guides and
   the sample describe a board that boots with 30 LEDs and keeps 8 bonds.

@@ -227,6 +227,49 @@ ledctl.py raw '{"op":"get"}'                     # any request object, unframed
 ledctl.py --self-test                            # framing checks, no BLE
 ```
 
+### Check the link (connect speed and round trip)
+
+```bash
+tools/ble_check.py                     # scan, pair if needed, connect, 3 x get → PASS/FAIL
+tools/ble_check.py --addr 48:F6:EE:15:BF:66 --runs 5
+tools/ble_check.py --fresh-bond        # drop the host bond first and exercise pairing
+```
+
+One row per step — connect, subscribe (indications), MTU, warm reconnect and each
+`get` round trip — then `PASS` or `FAIL` with the reasons. It exits non-zero when
+connect exceeds `--max-connect` (default 10 s) or any command exceeds `--max-command`
+(default 2000 ms), so "BLE is fast on this machine" becomes a number. Pairing stops on
+its verdict line, roughly 1 s instead of waiting out bluetoothctl's 25 s window.
+
+### Connection speed standard
+
+A host counts as healthy when a bonded reconnect meets all of these. Repeat the
+whole table before calling a change done; `tools/ble_bench.py` exits non-zero
+when any row fails.
+
+| Step | Limit | Measured (30 runs, fw 2.2.12, Ubuntu 24.04 / BlueZ 5.72) |
+|---|---|---|
+| Reconnect success | 30/30, no connect retry, no re-bond | 30/30 |
+| Connect | ≤ 2000 ms (median ≤ 1500 ms) | p50 1400 ms, p90 1500 ms, max 1600 ms |
+| Subscribe (indications) | ≤ 500 ms | p50 266 ms, max 357 ms |
+| One `get` end to end (`--addr` cached, includes BlueZ's ~2 s disconnect) | ≤ 6500 ms | p50 5.0 s, max 6.06 s |
+| Fresh pairing (BlueZ bond removed, `--scan`) | 10/10 | 10/10 · scan 8.1 s + pair 1.2 s, 16–18 s total |
+
+```bash
+python3 tools/ble_bench.py --addr 48:F6:EE:15:BF:66 --runs 30   # PASS / FAIL
+python3 tools/ble_check.py --fresh-bond                         # pairing path
+```
+
+What gets the numbers there (all of it was needed on the host above):
+
+- firmware **2.2.12** no longer sends `updateConnParams()` in `onConnect`; with the
+  request, BlueZ 5.72 went silent after GATT discovery and the board dropped the
+  link at the supervision timeout (`BLE disconnect reason=0x208`), which surfaced as
+  `GATT Protocol Error: Unlikely Error` / `failed to discover services`.
+- `ledctl.py` stops `bluetoothctl --timeout 25 pair` at its verdict line on a pty
+  (1.2 s instead of 25 s), keeps the BlueZ agent alive while pairing, and releases a
+  stale link left by a crashed client (`releasing a stale link`) before connecting.
+
 After the colour/effect is set, on/off is the everyday control: `on` and `off` take
 `--save auto|now|none` like the other setters, and default to `auto` so the power state
 survives a power cycle.

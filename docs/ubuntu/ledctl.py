@@ -79,12 +79,14 @@ import argparse
 import asyncio
 import json
 import os
+import pty
 import random
 import re
 import shlex
 import signal
 import subprocess
 import sys
+import threading
 import time
 import warnings
 
@@ -413,12 +415,91 @@ def parse_bluez_info(output: str) -> dict:
 
 ANSI = re.compile(r"\x1b\[[0-9;]*m")  # bluetoothctl colours its messages
 
+# Lines that settle a `bluetoothctl pair`: success, a BlueZ error, or "not available".
+PAIR_VERDICT = re.compile(
+    r"Pairing successful|Failed to (?:pair|connect)|not available|"
+    r"AuthenticationFailed|AuthenticationCanceled|AuthenticationRejected|"
+    r"AuthenticationTimeout|ConnectionAttemptFailed", re.IGNORECASE)
+
+
+def run_pair_command(argv: list[str], timeout: float) -> tuple[int, str]:
+    """``bluetoothctl --timeout N pair``: stop as soon as the verdict line arrives.
+
+    bluetoothctl keeps running for the whole ``--timeout`` window even after the pair
+    it was asked to do has already finished, so waiting for its exit code cost the full
+    25 s every time BlueZ had no bond yet. The process runs on a pseudo terminal (a
+    pipe is block-buffered, so nothing would arrive before it exits), its output is read
+    until the verdict line shows up, and it is stopped right there; a pair with no
+    verdict at all still gets the whole window.
+    """
+    try:
+        master, slave = pty.openpty()
+    except (OSError, AttributeError) as error:
+        return 126, f"{argv[0]}: {error}"
+    try:
+        child = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=slave, stderr=slave,
+                                 close_fds=True)
+    except FileNotFoundError:
+        os.close(master); os.close(slave)
+        return 127, f"{argv[0]}: not found"
+    except OSError as error:
+        os.close(master); os.close(slave)
+        return 126, f"{argv[0]}: {error}"
+    os.close(slave)
+    collected = bytearray()
+    settled = threading.Event()
+
+    def reader() -> None:
+        while True:
+            try:
+                chunk = os.read(master, 4096)
+            except OSError:
+                break
+            if not chunk:
+                break
+            collected.extend(chunk)
+            if PAIR_VERDICT.search(ANSI.sub("", collected.decode("utf-8", "replace"))):
+                settled.set()
+                break
+
+    thread = threading.Thread(target=reader, daemon=True)
+    thread.start()
+    deadline = time.monotonic() + timeout
+    while child.poll() is None and not settled.is_set() and time.monotonic() < deadline:
+        settled.wait(0.1)
+    finished_in_time = child.poll() is not None or settled.is_set()
+    if child.poll() is None:
+        child.terminate()
+        try:
+            child.wait(timeout=2)
+        except subprocess.TimeoutExpired:
+            child.kill()
+            child.wait()
+    thread.join(timeout=1)
+    try:
+        os.close(master)
+    except OSError:
+        pass
+    text = ANSI.sub("", collected.decode("utf-8", "replace"))
+    if not finished_in_time:
+        return 124, f"{argv[0]}: no answer within {timeout:g} s"
+    if settled.is_set() and "Pairing successful" in text:
+        return 0, text  # the process was only stopped early, the pair itself succeeded
+    if settled.is_set():
+        return 1, text
+    return (child.returncode if child.returncode is not None else 0), text
+
+
 def run_command(argv: list[str], timeout: float) -> tuple[int, str]:
     """Run one command: ``(exit code, merged output)``; 127 when the binary is missing.
 
     bluetoothctl reports on stdout or on stderr depending on the verb, so both are
     merged; callers only look for ``ok``/``Failed``/``Paired: yes`` in the result.
+    A ``pair`` call is settled on its verdict line instead of the exit code (see
+    :func:`run_pair_command`) because bluetoothctl lingers for its whole --timeout.
     """
+    if argv[:1] == ["bluetoothctl"] and "pair" in argv:
+        return run_pair_command(argv, timeout)
     try:
         finished = subprocess.run(argv, capture_output=True, text=True,
                                   timeout=timeout, check=False)

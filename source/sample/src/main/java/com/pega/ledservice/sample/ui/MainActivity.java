@@ -33,6 +33,7 @@ import com.pega.ledservice.sample.R;
 import com.pega.ledservice.sample.aidl.AidlLink;
 import com.pega.ledservice.sample.ble.BleLink;
 import com.pega.ledservice.sample.wifi.WifiLink;
+import com.pega.ledservice.transport.BlePermissions;
 import com.pega.ledservice.transport.LedJson;
 
 import org.json.JSONException;
@@ -76,6 +77,8 @@ public class MainActivity extends Activity {
     private static final String[] MODES = {MODE_AIDL, MODE_WIFI, MODE_BLE};
     /** Request code for the BLE runtime permissions (BLE direct mode only). */
     private static final int REQUEST_BLE_PERMISSIONS = 1;
+    /** Launch-time request: the nearby-devices prompt belongs to app start, not to a pill tap. */
+    private static final int REQUEST_BLE_PERMISSIONS_STARTUP = 2;
     /**
      * Upper bound for waiting on the previous link to close. The service's own
      * disconnect waits behind a BLE scan (15 s) plus the settle window (2.5 s), so
@@ -304,6 +307,20 @@ public class MainActivity extends Activity {
         main.post(() -> ignoreSpinnerEvents = false);
         // AIDL is the default path and the spinner's first entry: one link, no network.
         switchMode(0);
+        // Ask for the nearby-devices permission as soon as the screen is up, so the
+        // first BLE attempt never starts from "no permission yet" whichever mode is
+        // chosen. Posted so the window is focused before the system prompt appears.
+        findViewById(android.R.id.content).post(this::askBlePermissionsOnLaunch);
+    }
+
+    /** One prompt at app start for every Bluetooth permission the direct BLE path needs. */
+    private void askBlePermissionsOnLaunch() {
+        String[] missing = BlePermissions.missing(this);
+        if (missing.length == 0) {
+            return;
+        }
+        log("→ request " + String.join(", ", missing));
+        requestPermissions(missing, REQUEST_BLE_PERMISSIONS_STARTUP);
     }
 
     @Override
@@ -1464,6 +1481,19 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode == REQUEST_BLE_PERMISSIONS_STARTUP) {
+            boolean allGranted = true;
+            for (int result : results) {
+                allGranted &= result == PackageManager.PERMISSION_GRANTED;
+            }
+            // No connect here: the user has not picked a path yet. The AIDL and Wi-Fi
+            // paths do not need these permissions; BLE direct re-checks on the tap.
+            log(allGranted ? "✓ BLE permissions granted" : "✕ BLE permission denied");
+            if (!allGranted) {
+                toast("Bluetooth permission denied — BLE direct needs it");
+            }
+            return;
+        }
         if (requestCode != REQUEST_BLE_PERMISSIONS) {
             return;
         }

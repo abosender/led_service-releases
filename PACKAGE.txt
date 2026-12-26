@@ -1,12 +1,12 @@
-package      led_service-1.0.5
-commit       d3e3daceafa5c15aa2878d9fc1c778ee9ad7cb11
+package      led_service-1.0.6
+commit       3f24d52300346a21acc069c9abb6398e464b7651
 dirty        no
-built        2026-12-22T02:17:54Z
+built        2026-12-26T01:05:15Z
 
 artifacts
-  40f0f49df68086098c19486ce842a500bd522795755ed0ee7f01c7d5ffab12d0  aar/aidl-1.0.5.aar
-  cf3fc5738c7dba9b9c176576ed8974c8a2c666892cdbfa1c3d6d438105723c1b  aar/transport-1.0.5.aar
-  fda49c8cd3ed0f866412dbe7f83bccb6f238b05169f5772310d224092af321c2  apk/ledservice-1.0.5.apk
-  c41e156993c8d161eeda99b8a72571e50b4422ff24ea7ef665bf4bd20136bf02  apk/sample-1.0.5.apk
-  26c9ececb862ad363e4661414cdac769cc8e8ab0de44c1780825021b820d69c1  firmware/Xlightbox-firmware-2.2.8-c1.zip
-  60a6849d44fc6896b96654d64ef8ce5ef6f0fd49e1516a9e401eecf4d96a567c  firmware.bin (inside Xlightbox-firmware-2.2.8-c1.zip)
+  40f0f49df68086098c19486ce842a500bd522795755ed0ee7f01c7d5ffab12d0  aar/aidl-1.0.6.aar
+  cf3fc5738c7dba9b9c176576ed8974c8a2c666892cdbfa1c3d6d438105723c1b  aar/transport-1.0.6.aar
+  7f67aff9a673ccb4ef56197a952a48bb566ec5c331d9ecad709da69ed5ec1ac3  apk/ledservice-1.0.6.apk
+  a53912694af55ddfbce69fbb10b68cf751b492b4a48b140585363e1a0f15427c  apk/sample-1.0.6.apk
+  ee0c5b942268d0705ec2bc681e3e070443bc77cb9eb1009abe0f745d4c34a87d  firmware/Xlightbox-firmware-2.2.9-c1.zip
+  b718dda06eede17315fa2fb92bedcfe5d2411c21283f66c26fd761f33f8953ba  firmware.bin (inside Xlightbox-firmware-2.2.9-c1.zip)
