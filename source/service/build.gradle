@@ -1,0 +1,26 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.pega.ledservice'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId "com.pega.ledservice"
+        minSdk 26
+        targetSdk 36
+        versionCode 4
+        versionName "1.0.3"
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation project(':aidl')
+    implementation project(':transport')
+}

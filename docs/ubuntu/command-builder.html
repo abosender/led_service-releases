@@ -1,0 +1,1652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1920, initial-scale=1">
+  <title>LED Command Builder</title>
+  <style>
+    :root {
+      --bg: #101318;
+      --surface: #1B2029;
+      --surface-alt: #252B36;
+      --surface-deep: #0D1117;
+      --surface-card: #161C24;
+      --text-primary: #F2F4F8;
+      --text-secondary: #9AA4B5;
+      --accent: #FFAA46;
+      --swatch-ring: #3A4252;
+      --good: #4CD07D;
+      --warn: #FFC046;
+      --bad: #FF5C5C;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text-primary);
+      min-height: 100vh;
+      padding: 24px;
+    }
+    .container {
+      max-width: 1920px;
+      margin: 0 auto;
+    }
+    .warning-banner {
+      background: var(--surface-alt);
+      border-left: 3px solid var(--warn);
+      padding: 12px 16px;
+      margin-bottom: 20px;
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+    .warning-banner strong { color: var(--warn); }
+    .main-grid {
+      display: grid;
+      grid-template-columns: 40% 1fr;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 1280px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 20px;
+    }
+    .card h2 {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .led-count-display {
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin-bottom: 12px;
+    }
+    .led-count-display span { color: var(--accent); font-weight: 600; }
+    .ring-container {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 16px;
+    }
+    .ring-canvas {
+      border-radius: 8px;
+      background: var(--surface-deep);
+    }
+    .swatch-row {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .swatch {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+    .swatch:hover { transform: scale(1.1); }
+    .swatch.selected { border-color: var(--text-primary); }
+    .swatch.hue-gradient {
+      background: linear-gradient(135deg, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000);
+    }
+    .hint {
+      text-align: center;
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: 12px;
+    }
+    .reset-link {
+      display: block;
+      text-align: center;
+      font-size: 13px;
+      color: var(--accent);
+      cursor: pointer;
+      text-decoration: underline;
+      margin-top: 8px;
+    }
+    .reset-link:hover { color: var(--text-primary); }
+    .control-group {
+      margin-bottom: 20px;
+    }
+    .control-group label {
+      display: block;
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+    .control-group input[type="range"] {
+      width: 100%;
+      height: 6px;
+      background: var(--surface-alt);
+      border-radius: 3px;
+      outline: none;
+      -webkit-appearance: none;
+    }
+    .control-group input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      background: var(--accent);
+      border-radius: 50%;
+      cursor: pointer;
+    }
+    .control-group input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      background: var(--accent);
+      border-radius: 50%;
+      cursor: pointer;
+      border: none;
+    }
+    .slider-value {
+      text-align: right;
+      font-size: 13px;
+      color: var(--text-primary);
+      margin-top: 4px;
+    }
+    .radio-group {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .radio-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 14px;
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+    .radio-label input[type="radio"] {
+      accent-color: var(--accent);
+    }
+    .panel {
+      background: var(--surface-card);
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .panel.hidden { display: none; }
+    .panel h3 {
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin-bottom: 12px;
+    }
+    .panel-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px;
+    }
+    .panel-control label {
+      display: block;
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+    .panel-control select {
+      width: 100%;
+      padding: 8px;
+      background: var(--surface-alt);
+      border: 1px solid var(--swatch-ring);
+      border-radius: 6px;
+      color: var(--text-primary);
+      font-size: 14px;
+    }
+    .panel-control select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    .panel-control input[type="range"] {
+      width: 100%;
+      height: 6px;
+      background: var(--surface-alt);
+      border-radius: 3px;
+      outline: none;
+      -webkit-appearance: none;
+    }
+    .panel-control input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      background: var(--accent);
+      border-radius: 50%;
+      cursor: pointer;
+    }
+    .panel-control input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      background: var(--accent);
+      border-radius: 50%;
+      cursor: pointer;
+      border: none;
+    }
+    .slider-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+    .slider-label .label-text {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+    .slider-label .label-value {
+      font-size: 12px;
+      color: var(--text-primary);
+      font-weight: 600;
+      min-width: 40px;
+      text-align: right;
+    }
+    .save-group {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+    }
+    .save-group label {
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+    .save-group select {
+      padding: 8px 12px;
+      background: var(--surface-alt);
+      border: 1px solid var(--swatch-ring);
+      border-radius: 6px;
+      color: var(--text-primary);
+      font-size: 14px;
+    }
+    .lights-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--surface-alt);
+    }
+    .lights-label {
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+    .toggle-switch {
+      position: relative;
+      width: 48px;
+      height: 26px;
+    }
+    .toggle-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .toggle-slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: var(--surface-alt);
+      border-radius: 26px;
+      transition: background 0.2s;
+    }
+    .toggle-slider:before {
+      position: absolute;
+      content: "";
+      height: 20px;
+      width: 20px;
+      left: 3px;
+      bottom: 3px;
+      background: var(--text-primary);
+      border-radius: 50%;
+      transition: transform 0.2s;
+    }
+    .toggle-switch input:checked + .toggle-slider {
+      background: var(--accent);
+    }
+    .toggle-switch input:checked + .toggle-slider:before {
+      transform: translateX(22px);
+    }
+    .toggle-switch input:focus + .toggle-slider {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .bottom-panel {
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 20px;
+    }
+    .tab-strip {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--surface-alt);
+      padding-bottom: 12px;
+    }
+    .tab-btn {
+      padding: 8px 16px;
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      font-size: 14px;
+      cursor: pointer;
+      border-radius: 6px;
+      transition: all 0.15s;
+    }
+    .tab-btn:hover { color: var(--text-primary); background: var(--surface-alt); }
+    .tab-btn.active {
+      color: var(--text-primary);
+      background: var(--accent);
+    }
+    .connect-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .connect-label {
+      font-size: 13px;
+      color: var(--text-secondary);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .connect-input {
+      background: var(--surface-alt);
+      border: 1px solid var(--swatch-ring);
+      border-radius: 6px;
+      padding: 6px 10px;
+      color: var(--text-primary);
+      font-family: 'Monaco', 'Menlo', 'Consolas', monospace;
+      font-size: 13px;
+      width: 180px;
+    }
+    .connect-input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    .scan-hint {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--text-secondary);
+      background: var(--surface-deep);
+      padding: 4px 8px;
+      border-radius: 4px;
+      margin-left: 4px;
+    }
+    .scan-hint code {
+      font-family: ui-monospace, 'Cascadia Code', 'Source Code Pro', monospace;
+      font-size: 10.5px;
+      color: var(--text-primary);
+    }
+    .scan-hint .copy-btn {
+      padding: 2px 6px;
+      font-size: 10px;
+      min-width: auto;
+    }
+    .connect-input.invalid {
+      border-color: var(--bad);
+    }
+    .connect-command {
+      background: var(--surface-deep);
+      border-radius: 6px;
+      padding: 10px 14px;
+      font-family: 'Monaco', 'Menlo', 'Consolas', monospace;
+      font-size: 13px;
+      color: var(--text-primary);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .connect-command code {
+      flex: 1;
+      min-width: 200px;
+    }
+    .output-block {
+      background: var(--surface-deep);
+      border-radius: 8px;
+      padding: 16px;
+      font-family: 'Monaco', 'Menlo', 'Consolas', monospace;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--text-primary);
+      white-space: pre-wrap;
+      word-break: break-all;
+      min-height: 120px;
+      max-height: 300px;
+      overflow-y: auto;
+      margin-bottom: 16px;
+    }
+    .setup-block {
+      background: var(--surface-alt);
+      border-left: 3px solid var(--warn);
+      border-radius: 8px;
+      padding: 14px 16px;
+      font-family: 'Monaco', 'Menlo', 'Consolas', monospace;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--text-primary);
+      white-space: pre-wrap;
+      word-break: break-all;
+      margin-bottom: 12px;
+    }
+    .setup-label {
+      font-size: 11px;
+      color: var(--warn);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      display: block;
+    }
+    .session-label {
+      font-size: 11px;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      display: block;
+    }
+    .output-section {
+      margin-bottom: 12px;
+    }
+    .output-section:last-child {
+      margin-bottom: 0;
+    }
+    .output-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .copy-btn {
+      padding: 8px 18px;
+      background: var(--accent);
+      border: none;
+      border-radius: 6px;
+      color: var(--surface-deep);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .copy-btn:hover { filter: brightness(1.1); }
+    .copy-btn:active { transform: scale(0.98); }
+    .note {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+    .ref-section {
+      margin-top: 24px;
+      padding-top: 24px;
+      border-top: 1px solid var(--surface-alt);
+    }
+    .ref-card {
+      background: var(--surface-card);
+      border-radius: 8px;
+      padding: 16px;
+    }
+    .ref-card-full {
+      grid-column: 1 / -1;
+    }
+    .ref-card h3 {
+      font-size: 13px;
+      color: var(--accent);
+      margin-bottom: 12px;
+      font-weight: 600;
+    }
+    .ref-card h4 {
+      font-size: 11px;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin: 12px 0 6px 0;
+      font-weight: 600;
+    }
+    .ref-card h4:first-child { margin-top: 0; }
+    .ref-list {
+      list-style: none;
+      font-size: 12px;
+      line-height: 1.6;
+      color: var(--text-secondary);
+    }
+    .ref-list code {
+      background: var(--surface-alt);
+      padding: 1px 4px;
+      border-radius: 3px;
+      font-size: 11px;
+      color: var(--text-primary);
+    }
+    .ref-list li {
+      margin-bottom: 4px;
+    }
+    .ref-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    .ref-table th, .ref-table td {
+      text-align: left;
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--surface-alt);
+      vertical-align: top;
+    }
+    .ref-table td {
+      overflow-wrap: break-word;
+      word-break: break-word;
+    }
+    .ref-table th {
+      color: var(--text-secondary);
+      font-weight: 600;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .ref-table td {
+      color: var(--text-primary);
+      font-family: 'Monaco', 'Menlo', 'Consolas', monospace;
+      font-size: 11px;
+    }
+    .ref-table tr:last-child td {
+      border-bottom: none;
+    }
+    .ref-code-block {
+      background: var(--surface-alt);
+      border-radius: 6px;
+      padding: 10px 12px;
+      margin: 8px 0;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .ref-code-block code {
+      flex: 1;
+      min-width: 0;
+      font-family: ui-monospace, 'Cascadia Code', 'Source Code Pro', monospace;
+      font-size: 10.5px;
+      color: var(--text-primary);
+      white-space: pre;
+      overflow-x: auto;
+      word-break: normal;
+      line-height: 1.5;
+    }
+    .ref-code-block .copy-btn {
+      padding: 4px 10px;
+      font-size: 11px;
+      flex-shrink: 0;
+    }
+    .ubuntu-setup-band {
+      background: var(--surface-card);
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .ubuntu-columns {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+    .ubuntu-col h4 {
+      font-size: 11px;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin: 0 0 8px 0;
+      font-weight: 600;
+    }
+    .ubuntu-col .ref-list {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+    .ubuntu-col .ref-list li {
+      margin-bottom: 4px;
+    }
+    @media (max-width: 1100px) {
+      .ubuntu-columns {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+    @media (max-width: 768px) {
+      .ubuntu-columns {
+        grid-template-columns: 1fr;
+      }
+    }
+    .sr-only {
+
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      border: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="warning-banner">
+      <strong>BLE only</strong> — <code>ledctl.py</code> bonds through <code>bluetoothctl</code> on its own the first time (Linux; <code>--no-bluez-pair</code> opts out); one central at a time.
+    </div>
+
+    <div class="main-grid">
+      <!-- Left Card: LED Ring Preview -->
+      <div class="card">
+        <h2>LED Preview</h2>
+        <div class="led-count-display"><span id="ledCountDisplay">30</span> LEDs</div>
+        <div class="ring-container">
+          <canvas id="ringCanvas" class="ring-canvas" width="280" height="280" aria-label="LED ring preview with 30 cells"></canvas>
+        </div>
+        <div class="swatch-row" id="swatchRow" role="group" aria-label="Color swatches">
+          <div class="swatch hue-gradient" data-color="gradient" title="Hue gradient" tabindex="0" role="button" aria-label="Hue gradient color picker"></div>
+          <div class="swatch" style="background: #FFFFFF;" data-color="#FFFFFF" tabindex="0" role="button" aria-label="White"></div>
+          <div class="swatch" style="background: #FFAA46;" data-color="#FFAA46" tabindex="0" role="button" aria-label="Warm white"></div>
+          <div class="swatch" style="background: #FF0000;" data-color="#FF0000" tabindex="0" role="button" aria-label="Red"></div>
+          <div class="swatch" style="background: #FF6600;" data-color="#FF6600" tabindex="0" role="button" aria-label="Orange"></div>
+          <div class="swatch" style="background: #FFFF00;" data-color="#FFFF00" tabindex="0" role="button" aria-label="Yellow"></div>
+          <div class="swatch" style="background: #00FF00;" data-color="#00FF00" tabindex="0" role="button" aria-label="Green"></div>
+          <div class="swatch" style="background: #00FFFF;" data-color="#00FFFF" tabindex="0" role="button" aria-label="Cyan"></div>
+          <div class="swatch" style="background: #0000FF;" data-color="#0000FF" tabindex="0" role="button" aria-label="Blue"></div>
+        </div>
+        <div class="hint">Tap a cell to pick that LED</div>
+        <div class="reset-link" id="resetLed" tabindex="0" role="button">Reset LED selection</div>
+      </div>
+
+      <!-- Right Card: Controls -->
+      <div class="card">
+        <h2>Settings</h2>
+
+        <div class="control-group">
+          <label for="brightnessSlider">Brightness</label>
+          <input type="range" id="brightnessSlider" min="0" max="100" value="45" aria-label="Brightness percentage">
+          <div class="slider-value" id="brightnessValue">45</div>
+        </div>
+
+        <div class="control-group">
+          <label for="ledCountSlider">LED Count</label>
+          <input type="range" id="ledCountSlider" min="1" max="72" value="30" aria-label="Number of LEDs">
+          <div class="slider-value" id="ledCountValue">30</div>
+        </div>
+
+        <div class="control-group">
+          <label>Effect</label>
+          <div class="radio-group" role="radiogroup" aria-label="Effect type">
+            <label class="radio-label">
+              <input type="radio" name="effect" value="static" checked>
+              Static
+            </label>
+            <label class="radio-label">
+              <input type="radio" name="effect" value="breathe">
+              Breathe
+            </label>
+            <label class="radio-label">
+              <input type="radio" name="effect" value="flow">
+              Flow
+            </label>
+          </div>
+        </div>
+
+        <!-- Breathe Panel -->
+        <div class="panel hidden" id="breathePanel">
+          <h3>Breathe Settings</h3>
+          <div class="panel-grid">
+            <div class="panel-control">
+              <div class="slider-label">
+                <span class="label-text">Period (s)</span>
+                <span class="label-value" id="breathePeriodValue">1.5</span>
+              </div>
+              <input type="range" id="breathePeriod" min="0.5" max="5.0" step="0.1" value="1.5" aria-label="Breathe period in seconds">
+            </div>
+            <div class="panel-control">
+              <div class="slider-label">
+                <span class="label-text">Min (%)</span>
+                <span class="label-value" id="breatheMinValue">0</span>
+              </div>
+              <input type="range" id="breatheMin" min="0" max="100" value="0" aria-label="Breathe minimum brightness percentage">
+            </div>
+            <div class="panel-control">
+              <label for="breatheCurve" class="label-text">Curve</label>
+              <select id="breatheCurve" aria-label="Breathe curve type">
+                <option value="linear">linear</option>
+                <option value="easeIn">easeIn</option>
+                <option value="easeOut">easeOut</option>
+                <option value="easeInOut">easeInOut</option>
+                <option value="cosine" selected>cosine</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Flow Panel -->
+        <div class="panel hidden" id="flowPanel">
+          <h3>Flow Settings</h3>
+          <div class="panel-grid">
+            <div class="panel-control">
+              <div class="slider-label">
+                <span class="label-text">Period (s)</span>
+                <span class="label-value" id="flowPeriodValue">2.0</span>
+              </div>
+              <input type="range" id="flowPeriod" min="0.5" max="3.0" step="0.1" value="2.0" aria-label="Flow period in seconds">
+            </div>
+            <div class="panel-control">
+              <div class="slider-label">
+                <span class="label-text">Tail</span>
+                <span class="label-value" id="flowTailValue">4</span>
+              </div>
+              <input type="range" id="flowTail" min="1" max="8" value="4" aria-label="Flow tail length">
+            </div>
+            <div class="panel-control">
+              <div class="slider-label">
+                <span class="label-text">Gamma</span>
+                <span class="label-value" id="flowGammaValue">1.8</span>
+              </div>
+              <input type="range" id="flowGamma" min="0.5" max="3.0" step="0.1" value="1.8" aria-label="Flow gamma">
+            </div>
+            <div class="panel-control">
+              <label for="flowCurve" class="label-text">Curve</label>
+              <select id="flowCurve" aria-label="Flow curve type">
+                <option value="linear" selected>linear</option>
+                <option value="easeIn">easeIn</option>
+                <option value="easeOut">easeOut</option>
+                <option value="easeInOut">easeInOut</option>
+                <option value="cosine">cosine</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <div class="save-group">
+            <label for="saveMode">Save Mode:</label>
+            <select id="saveMode" aria-label="Save mode">
+              <option value="auto" selected>auto</option>
+              <option value="now">now</option>
+              <option value="none">none</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="lights-row">
+          <span class="lights-label">Lights</span>
+          <label class="toggle-switch">
+            <input type="checkbox" id="lightsToggle" checked aria-label="Lights on/off">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Panel: Output -->
+    <div class="bottom-panel">
+      <div class="tab-strip">
+        <button class="tab-btn active" id="tabLed" role="tab" aria-selected="true">led&gt;</button>
+        <button class="tab-btn" id="tabCli" role="tab" aria-selected="false">ledctl.py</button>
+        <button class="tab-btn" id="tabJson" role="tab" aria-selected="false">JSON (BLE)</button>
+      </div>
+      
+      <div class="connect-row">
+        <span class="connect-label">Connect</span>
+        <input type="text" id="macInput" class="connect-input" value="E8:3D:C1:8E:D9:86" aria-label="Board MAC address">
+        <span class="scan-hint">find MAC: <code>tools/ledctl.py scan</code><button class="copy-btn" id="copyScanBtn">Copy</button></span>
+      </div>
+      
+      <div class="connect-command">
+        <code id="connectCommand">tools/ledctl.py --addr E8:3D:C1:8E:D9:86 shell</code>
+        <button class="copy-btn" id="copyConnectBtn">Copy</button>
+      </div>
+      
+      <div class="output-section">
+        <span class="setup-label">Setup once (saved on board)</span>
+        <div class="setup-block" id="setupBlock" role="tabpanel" aria-live="polite"></div>
+        <div class="output-actions" style="margin-top: 8px;">
+          <button class="copy-btn" id="copySetupBtn" style="background: var(--surface-alt); color: var(--text-secondary);">Copy setup</button>
+          <span class="note">Run these once — ledcount and brightness persist in NVS</span>
+        </div>
+      </div>
+      
+      <div class="output-section">
+        <span class="session-label">Session commands</span>
+        <div class="output-block" id="outputBlock" role="tabpanel" aria-live="polite"></div>
+        <div class="note" style="margin-bottom: 12px;" id="outputHint">After the colour/effect is set, day-to-day you only need on/off.</div>
+        <div class="output-actions">
+          <button class="copy-btn" id="copyBtn">Copy session</button>
+          <div class="note" id="outputNote">Run 'tools/ledctl.py --addr &lt;MAC&gt; shell' once, then paste these lines — the link and MTU stay open for the whole session</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reference Section -->
+    <div class="ref-section">
+            <h2 style="font-size: 14px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;">Ubuntu Quick Start</h2>
+      <!-- Ubuntu Setup Band (full-width, 4 columns) -->
+      <div class="ubuntu-setup-band">
+        <div class="ubuntu-columns">
+          <div class="ubuntu-col">
+            <h4>Install</h4>
+            <div class="ref-code-block">
+              <code id="ubuntuInstallCode">sudo apt install -y bluez python3-pip
+python3 -m pip install --user bleak
+install -m 755 tools/ledctl.py ~/.local/bin/ledctl</code>
+              <button class="copy-btn" id="copyUbuntuInstallBtn">Copy</button>
+            </div>
+            <p class="ref-list" style="margin-top: 8px;">pairing uses the system <code>bluetoothctl</code>; <code>bleak</code> is the only Python dependency. Ubuntu 22.04/24.04 need nothing else; the script is installed as <code>ledctl</code> on PATH.</p>
+          </div>
+          <div class="ubuntu-col">
+            <h4>First connect</h4>
+            <div class="ref-code-block">
+              <code id="ubuntuFirstConnectCode">ledctl info</code>
+              <button class="copy-btn" id="copyUbuntuFirstConnectBtn">Copy</button>
+            </div>
+            <p class="ref-list" style="margin-top: 8px;">the first run bonds by itself (~2 s, <code>Paired: yes</code>, <code>mtu=515 payload=506</code>); later runs skip pairing.</p>
+          </div>
+          <div class="ubuntu-col">
+            <h4>Many commands, one connection</h4>
+            <div class="ref-code-block">
+              <code id="ubuntuShellCode">ledctl shell
+printf 'get\ninfo\nquit\n' | ledctl batch</code>
+              <button class="copy-btn" id="copyUbuntuShellBtn">Copy</button>
+            </div>
+            <p class="ref-list" style="margin-top: 8px;"><code>connect 3.3 s, 2 requests, 2.0 s total</code> — <code>get</code> 988 ms, <code>info</code> 987 ms; the link stays open for the whole session.</p>
+          </div>
+          <div class="ubuntu-col">
+            <h4>Common problems</h4>
+            <ul class="ref-list" style="margin: 0;">
+              <li>one central at a time — close the phone app before connecting from the PC</li>
+              <li><code>ledctl --forget info</code> when the link dies at service discovery (mismatched bond)</li>
+              <li><code>AuthenticationFailed</code> / bonds stuck → hold <strong>BOOT</strong> 8 s (erases the whole NVS: settings, LED count and bonds, then reboots)</li>
+              <li>weak signal is the usual cause of slow connects: −54 dBm → 2.2 s, −85 dBm → 4–15 s (move it out of metal)</li>
+              <li><code>no 'Xlightbox' found</code> → another central holds the board, or it is off/out of range</li>
+              <li>full guide: <code>docs/ubuntu.md</code></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+<h2 style="font-size: 14px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;">Command Reference</h2>
+      <div class="ubuntu-setup-band" style="margin-bottom: 24px;">
+        <div class="ubuntu-columns">
+          
+          <!-- Connection Modes -->
+          <div class="ubuntu-col">
+            <h4>Connection Modes</h4>
+            <table class="ref-table" style="margin-bottom: 10px;">
+              <thead>
+                <tr>
+                  <th>Mode</th>
+                  <th>Behavior</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>shell</code> / <code>batch</code></td>
+                  <td>Hold ONE link for whole session (MTU ~500, ~270 ms–1 s per request)</td>
+                </tr>
+                <tr>
+                  <td>Bare subcommand</td>
+                  <td>Reconnects each time (~2 s)</td>
+                </tr>
+              </tbody>
+            </table>
+            <h4 style="margin-top: 10px;">In-session</h4>
+            <ul class="ref-list">
+              <li>Subcommands without <code>python3 tools/ledctl.py</code> prefix</li>
+              <li><code>quit</code> exits session</li>
+              <li><code>batch</code> reads one line per request from stdin</li>
+            </ul>
+          </div>
+
+          <!-- BLE Bond Issues -->
+          <div class="ubuntu-col">
+            <h4>BLE Bond Issues</h4>
+            <p class="ref-list" style="margin-bottom: 8px;">Board stores <strong>8 bond keys</strong>; if more devices bond than that, a new one may fail to pair (already‑paired ones keep working).</p>
+            <p class="ref-list" style="margin-bottom: 8px;"><strong>Reset:</strong> join the board's Wi‑Fi and <code>POST /api/v1/ble/reset</code> (bonds only, settings kept), or hold <strong>BOOT 8 s</strong> (also erases settings).</p>
+            <h4 style="margin-top: 10px;">Clear Bonds</h4>
+            <div class="ref-code-block">
+              <code id="bleBondResetCode">curl -X POST http://192.168.4.1/api/v1/ble/reset</code>
+              <button class="copy-btn" id="copyBleBondResetBtn">Copy</button>
+            </div>
+            <ul class="ref-list" style="margin-bottom: 8px;">
+              <li>Clears <strong>bonds only</strong> (settings kept)</li>
+              <li>Requires phone/PC on board's <code>Xlightbox</code> AP (<code>12345678</code>)</li>
+              <li>Strip blinks blue at 1 Hz until something pairs</li>
+            </ul>
+          </div>
+
+          <!-- CLI Reference -->
+          <div class="ubuntu-col">
+            <h4>CLI Reference</h4>
+            <p class="ref-list" style="margin-bottom: 8px;">Every row is <code>tools/ledctl.py &lt;command&gt;</code>:</p>
+            <table class="ref-table" style="margin-bottom: 8px;">
+              <thead>
+                <tr>
+                  <th>Command</th>
+                  <th>What it does</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>scan</code></td>
+                  <td>Find the board's MAC</td>
+                </tr>
+                <tr>
+                  <td><code>info</code></td>
+                  <td>Firmware / LED count / max</td>
+                </tr>
+                <tr>
+                  <td><code>get</code></td>
+                  <td>Current state</td>
+                </tr>
+                <tr>
+                  <td><code>color '#FFAA46' --save auto</code></td>
+                  <td>Set the whole ring</td>
+                </tr>
+                <tr>
+                  <td><code>brightness 45</code></td>
+                  <td>0–100 ceiling</td>
+                </tr>
+                <tr>
+                  <td><code>ledcount 30</code></td>
+                  <td>1–72</td>
+                </tr>
+                <tr>
+                  <td><code>effect flow --period 1000 --tail 4</code></td>
+                  <td>Flow effect</td>
+                </tr>
+                <tr>
+                  <td><code>effect breathe --period 1500</code></td>
+                  <td>Breathe effect</td>
+                </tr>
+                <tr>
+                  <td><code>on</code> / <code>off</code></td>
+                  <td>Lights on/off</td>
+                </tr>
+                <tr>
+                  <td><code>shell</code></td>
+                  <td>One link, many commands</td>
+                </tr>
+              </tbody>
+            </table>
+            <p class="ref-list">Full list: <code>tools/ledctl.py -h</code></p>
+          </div>
+
+          <!-- Firmware Notes -->
+          <div class="ubuntu-col">
+            <h4>Firmware Notes</h4>
+            <ul class="ref-list">
+              <li>Firmware <strong>2.2.8</strong></li>
+              <li><code>BOOT 3 s</code> — Restores warm yellow</li>
+              <li><code>BOOT 8 s</code> — Erases NVS and reboots</li>
+              <li>Unpaired indicator: blue 1 Hz blink until client pairs</li>
+              <li>Defaults: 30 LEDs / <code>#FFAA46</code> / 45% (max 72)</li>
+              <li>Bond slots: <strong>8</strong> (see <code>/api/v1/info</code> → <code>bonds</code>)</li>
+            </ul>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      'use strict';
+
+      // State
+      const state = {
+        ledCount: 30,
+        brightness: 45,
+        effect: 'static',
+        color: '#FFAA46',
+        saveMode: 'auto',
+        lightsOn: true,
+        selectedCell: null,
+        macAddress: 'E8:3D:C1:8E:D9:86',
+        breathe: { period: 1.5, min: 0, curve: 'cosine' },
+        flow: { period: 2.0, tail: 4, gamma: 1.8, curve: 'linear' }
+      };
+
+      // DOM Elements
+      const els = {
+        ringCanvas: document.getElementById('ringCanvas'),
+        ledCountDisplay: document.getElementById('ledCountDisplay'),
+        brightnessSlider: document.getElementById('brightnessSlider'),
+        brightnessValue: document.getElementById('brightnessValue'),
+        ledCountSlider: document.getElementById('ledCountSlider'),
+        ledCountValue: document.getElementById('ledCountValue'),
+        effectRadios: document.querySelectorAll('input[name="effect"]'),
+        breathePanel: document.getElementById('breathePanel'),
+        flowPanel: document.getElementById('flowPanel'),
+        breathePeriod: document.getElementById('breathePeriod'),
+        breathePeriodValue: document.getElementById('breathePeriodValue'),
+        breatheMin: document.getElementById('breatheMin'),
+        breatheMinValue: document.getElementById('breatheMinValue'),
+        breatheCurve: document.getElementById('breatheCurve'),
+        flowPeriod: document.getElementById('flowPeriod'),
+        flowPeriodValue: document.getElementById('flowPeriodValue'),
+        flowTail: document.getElementById('flowTail'),
+        flowTailValue: document.getElementById('flowTailValue'),
+        flowGamma: document.getElementById('flowGamma'),
+        flowGammaValue: document.getElementById('flowGammaValue'),
+        flowCurve: document.getElementById('flowCurve'),
+        saveMode: document.getElementById('saveMode'),
+        lightsToggle: document.getElementById('lightsToggle'),
+        swatchRow: document.getElementById('swatchRow'),
+        resetLed: document.getElementById('resetLed'),
+        tabLed: document.getElementById('tabLed'),
+        tabCli: document.getElementById('tabCli'),
+        tabJson: document.getElementById('tabJson'),
+        macInput: document.getElementById('macInput'),
+        connectCommand: document.getElementById('connectCommand'),
+        copyConnectBtn: document.getElementById('copyConnectBtn'),
+        setupBlock: document.getElementById('setupBlock'),
+        outputBlock: document.getElementById('outputBlock'),
+        outputNote: document.getElementById('outputNote'),
+        copyBtn: document.getElementById('copyBtn'),
+        copySetupBtn: document.getElementById('copySetupBtn')
+      };
+
+      let activeTab = 'led';
+      const ctx = els.ringCanvas.getContext('2d');
+
+      // Validate MAC address format
+      function isValidMac(mac) {
+        const macRegex = /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/i;
+        return macRegex.test(mac) || mac.startsWith('[');
+      }
+
+      // Format MAC to uppercase on blur
+      function formatMac(mac) {
+        if (mac.startsWith('[') && mac.endsWith(']')) {
+          return mac.toUpperCase();
+        }
+        return mac.toUpperCase().replace(/[^0-9A-F:]/g, '').slice(0, 17);
+      }
+
+      // Update connect command display
+      function updateConnectCommand() {
+        els.connectCommand.textContent = 'tools/ledctl.py --addr ' + state.macAddress + ' shell';
+      }
+
+      // Parse hex color to RGB
+      function hexToRgb(hex) {
+        const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+        return result ? {
+          r: parseInt(result[1], 16),
+          g: parseInt(result[2], 16),
+          b: parseInt(result[3], 16)
+        } : { r: 255, g: 170, b: 70 };
+      }
+
+      // Apply brightness dimming
+      function dimColor(rgb, brightness) {
+        const factor = brightness / 100;
+        return {
+          r: Math.round(rgb.r * factor),
+          g: Math.round(rgb.g * factor),
+          b: Math.round(rgb.b * factor)
+        };
+      }
+
+      // Draw LED ring with filled circles
+      function drawRing() {
+        const w = els.ringCanvas.width, h = els.ringCanvas.height;
+        const cx = w / 2, cy = h / 2, radius = 100;
+        ctx.clearRect(0, 0, w, h);
+
+        const count = state.ledCount;
+        const cellAngle = (2 * Math.PI) / count;
+        const startAngle = -Math.PI / 2; // 12 o'clock
+
+        // Cell radius: scale with count, clamp between 4 and 8
+        const baseRadius = Math.max(4, Math.min(8, Math.floor(300 / count)));
+        const rgb = hexToRgb(state.color);
+        const dimmed = dimColor(rgb, state.brightness);
+        const colorStr = 'rgb(' + dimmed.r + ', ' + dimmed.g + ', ' + dimmed.b + ')';
+
+        // Flow head hint: first cell slightly larger
+        const isFlow = state.effect === 'flow';
+
+        for (let i = 0; i < count; i++) {
+          const angle = startAngle + i * cellAngle;
+          const x = cx + radius * Math.cos(angle);
+          const y = cy + radius * Math.sin(angle);
+          const isSelected = state.selectedCell === i;
+          const cellRadius = isFlow && i === 0 ? baseRadius + 2 : baseRadius;
+
+          // Draw filled circle
+          ctx.beginPath();
+          ctx.arc(x, y, cellRadius, 0, 2 * Math.PI);
+          ctx.fillStyle = colorStr;
+          ctx.fill();
+
+          // Selection outline
+          if (isSelected) {
+            ctx.beginPath();
+            ctx.arc(x, y, cellRadius + 2, 0, 2 * Math.PI);
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#FFAA46';
+            ctx.stroke();
+          }
+        }
+
+        // Center label
+        ctx.fillStyle = '#F2F4F8';
+        ctx.font = '16px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(count + ' LEDs', cx, cy);
+      }
+
+      // Generate CLI output
+      function generateCli() {
+        const setup = [];
+        const session = [];
+        setup.push('python3 tools/ledctl.py ledcount ' + state.ledCount);
+        setup.push('python3 tools/ledctl.py brightness ' + state.brightness);
+
+        if (state.selectedCell !== null) {
+          session.push('python3 tools/ledctl.py pixel ' + state.selectedCell + " '" + state.color + "' --save " + state.saveMode);
+        } else {
+          session.push('python3 tools/ledctl.py color ' + "'" + state.color + "' --save " + state.saveMode);
+        }
+
+        if (state.effect === 'static') {
+          session.push('python3 tools/ledctl.py effect static');
+        } else if (state.effect === 'breathe') {
+          const periodMs = Math.round(state.breathe.period * 1000);
+          session.push('python3 tools/ledctl.py effect breathe --period ' + periodMs + ' --min ' + state.breathe.min + ' --curve ' + state.breathe.curve);
+        } else if (state.effect === 'flow') {
+          const periodMs = Math.round(state.flow.period * 1000);
+          session.push('python3 tools/ledctl.py effect flow --period ' + periodMs + ' --tail ' + state.flow.tail + ' --gamma ' + state.flow.gamma.toFixed(1) + ' --curve ' + state.flow.curve);
+        }
+
+        session.push('python3 tools/ledctl.py ' + (state.lightsOn ? 'on' : 'off'));
+
+        return { setup: setup.join('\n'), session: session.join('\n') };
+      }
+
+      // Generate JSON output
+      function generateJson() {
+        const setup = [];
+        const session = [];
+        setup.push('{"ledCount": ' + state.ledCount + '}');
+        setup.push('{"brightness": ' + state.brightness + '}');
+        session.push('{"color":"' + state.color + '","save":"' + state.saveMode + '"}');
+
+        if (state.effect === 'static') {
+          session.push('{"effect":{"type":"static"}}');
+        } else if (state.effect === 'breathe') {
+          const periodMs = Math.round(state.breathe.period * 1000);
+          session.push('{"effect":{"type":"breathe","periodMs":' + periodMs + ',"minPercent":' + state.breathe.min + ',"maxPercent":100,"curve":"' + state.breathe.curve + '"}}');
+        } else if (state.effect === 'flow') {
+          const periodMs = Math.round(state.flow.period * 1000);
+          session.push('{"effect":{"type":"flow","periodMs":' + periodMs + ',"tail":' + state.flow.tail + ',"gamma":' + state.flow.gamma.toFixed(1) + ',"curve":"' + state.flow.curve + '"}}');
+        }
+
+        session.push('{"on":' + (state.lightsOn ? 'true' : 'false') + '}');
+
+        return { setup: setup.join('\n'), session: session.join('\n') };
+      }
+
+      // Generate led> shell output (no python3 prefix)
+      function generateLed() {
+        const setup = [];
+        const session = [];
+        setup.push('ledcount ' + state.ledCount);
+        setup.push('brightness ' + state.brightness);
+
+        if (state.selectedCell !== null) {
+          session.push('pixel ' + state.selectedCell + " '" + state.color + "' --save " + state.saveMode);
+        } else {
+          session.push('color ' + "'" + state.color + "' --save " + state.saveMode);
+        }
+
+        if (state.effect === 'static') {
+          session.push('effect static');
+        } else if (state.effect === 'breathe') {
+          const periodMs = Math.round(state.breathe.period * 1000);
+          session.push('effect breathe --period ' + periodMs + ' --min ' + state.breathe.min + ' --curve ' + state.breathe.curve);
+        } else if (state.effect === 'flow') {
+          const periodMs = Math.round(state.flow.period * 1000);
+          session.push('effect flow --period ' + periodMs + ' --tail ' + state.flow.tail + ' --gamma ' + state.flow.gamma.toFixed(1) + ' --curve ' + state.flow.curve);
+        }
+
+        session.push(state.lightsOn ? 'on' : 'off');
+
+        return { setup: setup.join('\n'), session: session.join('\n') };
+      }
+
+      // Update output
+      function updateOutput() {
+        let output;
+        if (activeTab === 'cli') {
+          output = generateCli();
+          els.outputNote.textContent = 'Run from the led_service folder';
+        } else if (activeTab === 'led') {
+          output = generateLed();
+          els.outputNote.textContent = "Run 'tools/ledctl.py --addr <MAC> shell' once, then paste these lines — the link and MTU stay open for the whole session";
+        } else {
+          output = generateJson();
+          els.outputNote.textContent = 'JSON payloads for BLE transport';
+        }
+        els.setupBlock.textContent = output.setup;
+        els.outputBlock.textContent = output.session;
+      }
+
+      // Update panel visibility
+      function updatePanels() {
+        els.breathePanel.classList.toggle('hidden', state.effect !== 'breathe');
+        els.flowPanel.classList.toggle('hidden', state.effect !== 'flow');
+      }
+
+      // Handle effect change
+      function handleEffectChange() {
+        els.effectRadios.forEach(radio => {
+          if (radio.checked) state.effect = radio.value;
+        });
+        updatePanels();
+        updateOutput();
+        drawRing();
+      }
+
+      // Handle swatch click
+      function handleSwatchClick(color) {
+        if (state.selectedCell !== null) {
+          state.color = color;
+        } else {
+          state.color = color;
+        }
+        updateOutput();
+        drawRing();
+      }
+
+      // Handle cell click on ring
+      function handleRingClick(x, y) {
+        const w = els.ringCanvas.width, h = els.ringCanvas.height;
+        const cx = w / 2, cy = h / 2, radius = 100;
+
+        const dx = x - cx, dy = y - cy;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        const angle = Math.atan2(dy, dx);
+
+        // Check if click is near the ring
+        if (dist < radius - 15 || dist > radius + 15) return;
+
+        const count = state.ledCount;
+        const cellAngle = (2 * Math.PI) / count;
+        const startAngle = -Math.PI / 2;
+
+        let normalizedAngle = angle - startAngle;
+        while (normalizedAngle < 0) normalizedAngle += 2 * Math.PI;
+        while (normalizedAngle >= 2 * Math.PI) normalizedAngle -= 2 * Math.PI;
+
+        const cellIndex = Math.floor(normalizedAngle / cellAngle);
+        state.selectedCell = cellIndex;
+
+        // Switch to CLI tab when cell selected
+        activeTab = 'cli';
+        els.tabCli.classList.add('active');
+        els.tabLed.classList.remove('active');
+        els.tabJson.classList.remove('active');
+        els.tabCli.setAttribute('aria-selected', 'true');
+        els.tabLed.setAttribute('aria-selected', 'false');
+        els.tabJson.setAttribute('aria-selected', 'false');
+
+        drawRing();
+        updateOutput();
+      }
+
+      // Copy to clipboard - connect command
+      async function copyConnectCommand() {
+        const text = els.connectCommand.textContent;
+        try {
+          await navigator.clipboard.writeText(text);
+          els.copyConnectBtn.textContent = 'Copied!';
+          setTimeout(() => { els.copyConnectBtn.textContent = 'Copy'; }, 1500);
+        } catch (e) {
+          const textarea = document.createElement('textarea');
+          textarea.value = text;
+          document.body.appendChild(textarea);
+          textarea.select();
+          document.execCommand('copy');
+          document.body.removeChild(textarea);
+          els.copyConnectBtn.textContent = 'Copied!';
+          setTimeout(() => { els.copyConnectBtn.textContent = 'Copy'; }, 1500);
+        }
+      }
+
+      // Copy to clipboard - output block
+      async function copyToClipboard() {
+        const text = els.outputBlock.textContent;
+        try {
+          await navigator.clipboard.writeText(text);
+          els.copyBtn.textContent = 'Copied!';
+          setTimeout(() => { els.copyBtn.textContent = 'Copy session'; }, 1500);
+        } catch (e) {
+          const textarea = document.createElement('textarea');
+          textarea.value = text;
+          document.body.appendChild(textarea);
+          textarea.select();
+          document.execCommand('copy');
+          document.body.removeChild(textarea);
+          els.copyBtn.textContent = 'Copied!';
+          setTimeout(() => { els.copyBtn.textContent = 'Copy session'; }, 1500);
+        }
+      }
+
+      // Copy to clipboard - setup block
+      async function copySetupToClipboard() {
+        const text = els.setupBlock.textContent;
+        try {
+          await navigator.clipboard.writeText(text);
+          els.copySetupBtn.textContent = 'Copied!';
+          setTimeout(() => { els.copySetupBtn.textContent = 'Copy setup'; }, 1500);
+        } catch (e) {
+          const textarea = document.createElement('textarea');
+          textarea.value = text;
+          document.body.appendChild(textarea);
+          textarea.select();
+          document.execCommand('copy');
+          document.body.removeChild(textarea);
+          els.copySetupBtn.textContent = 'Copied!';
+          setTimeout(() => { els.copySetupBtn.textContent = 'Copy setup'; }, 1500);
+        }
+      }
+
+      
+      async function copyUbuntuInstall() {
+        const text = document.getElementById('ubuntuInstallCode').textContent;
+        try {
+          await navigator.clipboard.writeText(text);
+          document.getElementById('copyUbuntuInstallBtn').textContent = 'Copied!';
+          setTimeout(() => { document.getElementById('copyUbuntuInstallBtn').textContent = 'Copy'; }, 1500);
+        } catch (e) {
+          const textarea = document.createElement('textarea');
+          textarea.value = text;
+          document.body.appendChild(textarea);
+          textarea.select();
+          document.execCommand('copy');
+          document.body.removeChild(textarea);
+          document.getElementById('copyUbuntuInstallBtn').textContent = 'Copied!';
+          setTimeout(() => { document.getElementById('copyUbuntuInstallBtn').textContent = 'Copy'; }, 1500);
+        }
+      }
+
+      async function copyUbuntuFirstConnect() {
+        const text = document.getElementById('ubuntuFirstConnectCode').textContent;
+        try {
+          await navigator.clipboard.writeText(text);
+          document.getElementById('copyUbuntuFirstConnectBtn').textContent = 'Copied!';
+          setTimeout(() => { document.getElementById('copyUbuntuFirstConnectBtn').textContent = 'Copy'; }, 1500);
+        } catch (e) {
+          const textarea = document.createElement('textarea');
+          textarea.value = text;
+          document.body.appendChild(textarea);
+          textarea.select();
+          document.execCommand('copy');
+          document.body.removeChild(textarea);
+          document.getElementById('copyUbuntuFirstConnectBtn').textContent = 'Copied!';
+          setTimeout(() => { document.getElementById('copyUbuntuFirstConnectBtn').textContent = 'Copy'; }, 1500);
+        }
+      }
+
+      async function copyUbuntuShell() {
+        const text = document.getElementById('ubuntuShellCode').textContent;
+        try {
+          await navigator.clipboard.writeText(text);
+          document.getElementById('copyUbuntuShellBtn').textContent = 'Copied!';
+          setTimeout(() => { document.getElementById('copyUbuntuShellBtn').textContent = 'Copy'; }, 1500);
+        } catch (e) {
+          const textarea = document.createElement('textarea');
+          textarea.value = text;
+          document.body.appendChild(textarea);
+          textarea.select();
+          document.execCommand('copy');
+          document.body.removeChild(textarea);
+          document.getElementById('copyUbuntuShellBtn').textContent = 'Copied!';
+          setTimeout(() => { document.getElementById('copyUbuntuShellBtn').textContent = 'Copy'; }, 1500);
+        }
+      }
+
+      async function copyScanCommand() {
+        const text = 'tools/ledctl.py scan';
+        try {
+          await navigator.clipboard.writeText(text);
+          document.getElementById('copyScanBtn').textContent = 'Copied!';
+          setTimeout(() => { document.getElementById('copyScanBtn').textContent = 'Copy'; }, 1500);
+        } catch (e) {
+          const textarea = document.createElement('textarea');
+          textarea.value = text;
+          document.body.appendChild(textarea);
+          textarea.select();
+          document.execCommand('copy');
+          document.body.removeChild(textarea);
+          document.getElementById('copyScanBtn').textContent = 'Copied!';
+          setTimeout(() => { document.getElementById('copyScanBtn').textContent = 'Copy'; }, 1500);
+        }
+      }
+
+      async function copyBleBondReset() {
+        const text = document.getElementById('bleBondResetCode').textContent;
+        try {
+          await navigator.clipboard.writeText(text);
+          document.getElementById('copyBleBondResetBtn').textContent = 'Copied!';
+          setTimeout(() => { document.getElementById('copyBleBondResetBtn').textContent = 'Copy'; }, 1500);
+        } catch (e) {
+          const textarea = document.createElement('textarea');
+          textarea.value = text;
+          document.body.appendChild(textarea);
+          textarea.select();
+          document.execCommand('copy');
+          document.body.removeChild(textarea);
+          document.getElementById('copyBleBondResetBtn').textContent = 'Copied!';
+          setTimeout(() => { document.getElementById('copyBleBondResetBtn').textContent = 'Copy'; }, 1500);
+        }
+      }
+
+// Event listeners
+      els.brightnessSlider.addEventListener('input', function() {
+        state.brightness = parseInt(this.value, 10);
+        els.brightnessValue.textContent = this.value;
+        drawRing();
+        updateOutput();
+      });
+
+      els.ledCountSlider.addEventListener('input', function() {
+        state.ledCount = parseInt(this.value, 10);
+        els.ledCountValue.textContent = this.value;
+        els.ledCountDisplay.textContent = this.value;
+        state.selectedCell = null;
+        drawRing();
+        updateOutput();
+      });
+
+      els.effectRadios.forEach(radio => {
+        radio.addEventListener('change', handleEffectChange);
+      });
+
+      els.breathePeriod.addEventListener('input', function() {
+        state.breathe.period = parseFloat(this.value);
+        els.breathePeriodValue.textContent = this.value;
+        updateOutput();
+      });
+
+      els.breatheMin.addEventListener('input', function() {
+        state.breathe.min = parseInt(this.value, 10);
+        els.breatheMinValue.textContent = this.value;
+        updateOutput();
+      });
+
+      els.breatheCurve.addEventListener('change', function() {
+        state.breathe.curve = this.value;
+        updateOutput();
+      });
+
+      els.flowPeriod.addEventListener('input', function() {
+        state.flow.period = parseFloat(this.value);
+        els.flowPeriodValue.textContent = this.value;
+        updateOutput();
+      });
+
+      els.flowTail.addEventListener('input', function() {
+        state.flow.tail = parseInt(this.value, 10);
+        els.flowTailValue.textContent = this.value;
+        updateOutput();
+      });
+
+      els.flowGamma.addEventListener('input', function() {
+        state.flow.gamma = parseFloat(this.value);
+        els.flowGammaValue.textContent = this.value;
+        updateOutput();
+      });
+
+      els.flowCurve.addEventListener('change', function() {
+        state.flow.curve = this.value;
+        updateOutput();
+      });
+
+      els.saveMode.addEventListener('change', function() {
+        state.saveMode = this.value;
+        updateOutput();
+      });
+
+      els.lightsToggle.addEventListener('change', function() {
+        state.lightsOn = this.checked;
+        updateOutput();
+      });
+
+      // MAC input handling
+      els.macInput.addEventListener('input', function() {
+        state.macAddress = this.value;
+        updateConnectCommand();
+        // Validate on input
+        if (!isValidMac(this.value)) {
+          this.classList.add('invalid');
+        } else {
+          this.classList.remove('invalid');
+        }
+      });
+
+      els.macInput.addEventListener('blur', function() {
+        this.value = formatMac(this.value);
+        state.macAddress = this.value;
+        updateConnectCommand();
+        this.classList.remove('invalid');
+      });
+
+      // Swatch row click handling
+      els.swatchRow.addEventListener('click', function(e) {
+        const swatch = e.target.closest('.swatch');
+        if (!swatch) return;
+        const color = swatch.dataset.color;
+        if (color === 'gradient') {
+          state.color = '#FFAA46';
+        } else {
+          state.color = color;
+        }
+        updateOutput();
+        drawRing();
+      });
+
+      // Keyboard support for swatches
+      els.swatchRow.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          const swatch = e.target.closest('.swatch');
+          if (!swatch) return;
+          e.preventDefault();
+          const color = swatch.dataset.color;
+          state.color = color === 'gradient' ? '#FFAA46' : color;
+          updateOutput();
+          drawRing();
+        }
+      });
+
+      // Ring canvas click
+      els.ringCanvas.addEventListener('click', function(e) {
+        const rect = els.ringCanvas.getBoundingClientRect();
+        const scaleX = els.ringCanvas.width / rect.width;
+        const scaleY = els.ringCanvas.height / rect.height;
+        const x = (e.clientX - rect.left) * scaleX;
+        const y = (e.clientY - rect.top) * scaleY;
+        handleRingClick(x, y);
+      });
+
+      // Reset LED selection
+      els.resetLed.addEventListener('click', function() {
+        state.selectedCell = null;
+        drawRing();
+        updateOutput();
+      });
+
+      els.resetLed.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          state.selectedCell = null;
+          drawRing();
+          updateOutput();
+        }
+      });
+
+      // Tab switching
+      function setActiveTab(tab) {
+        els.tabLed.classList.toggle('active', tab === 'led');
+        els.tabCli.classList.toggle('active', tab === 'cli');
+        els.tabJson.classList.toggle('active', tab === 'json');
+        els.tabLed.setAttribute('aria-selected', tab === 'led' ? 'true' : 'false');
+        els.tabCli.setAttribute('aria-selected', tab === 'cli' ? 'true' : 'false');
+        els.tabJson.setAttribute('aria-selected', tab === 'json' ? 'true' : 'false');
+      }
+
+      els.tabLed.addEventListener('click', function() {
+        activeTab = 'led';
+        setActiveTab('led');
+        updateOutput();
+      });
+
+      els.tabCli.addEventListener('click', function() {
+        activeTab = 'cli';
+        setActiveTab('cli');
+        updateOutput();
+      });
+
+      els.tabJson.addEventListener('click', function() {
+        activeTab = 'json';
+        setActiveTab('json');
+        updateOutput();
+      });
+
+      // Copy buttons
+      els.copyConnectBtn.addEventListener('click', copyConnectCommand);
+      els.copyBtn.addEventListener('click', copyToClipboard);
+      els.copySetupBtn.addEventListener('click', copySetupToClipboard);
+      document.getElementById('copyUbuntuInstallBtn').addEventListener('click', copyUbuntuInstall);
+      document.getElementById('copyUbuntuFirstConnectBtn').addEventListener('click', copyUbuntuFirstConnect);
+      document.getElementById('copyUbuntuShellBtn').addEventListener('click', copyUbuntuShell);
+      document.getElementById('copyScanBtn').addEventListener('click', copyScanCommand);
+      document.getElementById('copyBleBondResetBtn').addEventListener('click', copyBleBondReset);
+
+      // Initialize
+      updatePanels();
+      drawRing();
+      updateOutput();
+      updateConnectCommand();
+    })();
+  </script>
+</body>
+</html>

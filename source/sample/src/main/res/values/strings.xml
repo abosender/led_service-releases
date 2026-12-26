@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LED Service Sample</string>
+
+    <!-- Status -->
+    <string name="status_checking">Connecting…</string>
+    <string name="status_connected">Connected to LED service</string>
+    <string name="status_disconnected">Not connected</string>
+
+    <!-- Transport pills -->
+    <string name="transport_wifi">Wi-Fi</string>
+    <string name="transport_ble">BLE</string>
+
+    <!-- LED Ring -->
+    <string name="ring_caption">%1$d LEDs (tap to recolor)</string>
+
+    <!-- Basic colors section -->
+    <string name="action_random">Random Rainbow</string>
+    <string name="tap_hint">Tap swatch to apply</string>
+
+    <!-- Controls -->
+    <string name="label_lights">Lights</string>
+    <string name="section_brightness">Brightness</string>
+    <string name="label_leds">LEDs</string>
+    <string name="led_count_hint">Max 72 LEDs</string>
+    <string name="section_effect">Effect</string>
+    <string name="effect_static">Solid</string>
+    <string name="effect_breathe">Breathe</string>
+    <string name="effect_flow">Flow</string>
+
+    <!-- Breathe params -->
+    <string name="period">Period</string>
+    <string name="min_percent">Min brightness</string>
+    <string name="section_curve">Curve</string>
+    <string name="curve_linear">Linear</string>
+    <string name="curve_ease_in">Ease In</string>
+    <string name="curve_ease_out">Ease Out</string>
+    <string name="curve_ease_in_out">Ease In-Out</string>
+    <string name="curve_cosine">Cosine</string>
+
+    <!-- Flow params -->
+    <string name="flow_speed">Flow speed</string>
+    <string name="flow_trail">Trail length</string>
+    <string name="flow_gamma">Tail gamma</string>
+
+    <!-- API mode -->
+    <string name="label_api">API</string>
+
+    <!-- Save mode -->
+    <string name="label_save_mode">Save mode</string>
+    <string name="save_auto">Auto</string>
+    <string name="save_now">Now</string>
+    <string name="save_none">None</string>
+
+    <!-- Log -->
+    <string name="api_log_title">API log (last 10)</string>
+    <string name="show_api_log">Show API log</string>
+
+    <!-- Dialog -->
+    <string name="dialog_pick_color">Pick a color</string>
+    <string name="dialog_ok">Apply</string>
+    <string name="dialog_cancel">Cancel</string>
+
+    <!-- Spinner arrays -->
+    <string-array name="curve_options">
+        <item>@string/curve_linear</item>
+        <item>@string/curve_ease_in</item>
+        <item>@string/curve_ease_out</item>
+        <item>@string/curve_ease_in_out</item>
+        <item>@string/curve_cosine</item>
+    </string-array>
+
+    <string-array name="save_mode_options">
+        <item>@string/save_auto</item>
+        <item>@string/save_now</item>
+        <item>@string/save_none</item>
+    </string-array>
+
+    <string-array name="api_modes">
+        <item>AIDL</item>
+        <item>Wi-Fi direct</item>
+        <item>BLE direct</item>
+    </string-array>
+</resources>
