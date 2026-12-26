@@ -63,4 +63,12 @@ interface ILedService {
     int setLedCount(int count, int saveMode);
 
     int save();
+
+    /**
+     * Retries the foreground handshake after the app was granted Bluetooth, so a
+     * service that started before the permission (and therefore runs without its
+     * notification) can post it without being restarted. Idempotent; declared last
+     * so the transaction ids of the calls above stay unchanged.
+     */
+    void ensureForeground();
 }

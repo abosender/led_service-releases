@@ -6,6 +6,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.ServiceConnection;
+import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
@@ -33,6 +34,7 @@ public class SettingsActivity extends Activity {
 
     private TextView status;
     private TextView log;
+    private Button grantButton;
     private ILedService service;
 
     private final ServiceConnection connection = new ServiceConnection() {
@@ -95,7 +97,8 @@ public class SettingsActivity extends Activity {
         root.addView(status, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        root.addView(button("Grant Bluetooth permissions", view -> grantPermissions()));
+        grantButton = button("Grant Bluetooth permissions", view -> grantPermissions());
+        root.addView(grantButton);
         root.addView(button("Start service", view -> startService()));
         root.addView(button("Stop service", view -> stopService()));
         root.addView(button("Connect Wi-Fi", view -> connectWifi()));
@@ -111,6 +114,10 @@ public class SettingsActivity extends Activity {
 
         setContentView(root);
         refreshStatus();
+        // Opening this screen is the whole setup step: ask as soon as it is visible,
+        // so the customer never has to find the button. The prompt is posted because
+        // a fresh install can reach here before the window is focused.
+        root.post(this::grantPermissions);
     }
 
     @Override
@@ -151,13 +158,63 @@ public class SettingsActivity extends Activity {
         }
         if (wanted.length == 0) {
             append("permissions already granted");
+            ensureForeground("permissions already granted");
             return;
         }
         requestPermissions(wanted, REQUEST_PERMISSIONS);
     }
 
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode != REQUEST_PERMISSIONS) {
+            return;
+        }
+        boolean granted = true;
+        for (int result : results) {
+            granted &= result == PackageManager.PERMISSION_GRANTED;
+        }
+        if (!granted) {
+            // BLUETOOTH_CONNECT is one of the checks, so the notification cannot be
+            // posted yet: the service stays up without it and nothing is restarted.
+            append("\u00b7 Bluetooth still missing: foreground service stays deferred");
+            refreshStatus();
+            return;
+        }
+        ensureForeground("Bluetooth granted");
+    }
+
+    /**
+     * Asks the running service to retry the foreground handshake. The service was
+     * created before the grant, so it runs without a notification until this call;
+     * nothing is restarted, and the request is a no-op when it is already foreground.
+     */
+    private void ensureForeground(String reason) {
+        if (service == null) {
+            // Not bound yet: the binding itself retries the handshake in onBind.
+            append(reason + " · service not bound");
+            refreshStatus();
+            return;
+        }
+        try {
+            service.ensureForeground();
+            append(reason + " · foreground service requested");
+        } catch (RemoteException error) {
+            append("ensureForeground failed: " + error.getMessage());
+        }
+        refreshStatus();
+    }
+
     private void startService() {
-        startForegroundService(new Intent(this, LedService.class));
+        if (BlePermissions.granted(this)) {
+            startForegroundService(new Intent(this, LedService.class));
+        } else {
+            // startForegroundService would require a notify-within-5s handshake that
+            // Android 14+ refuses without BLUETOOTH_CONNECT: start plainly instead and
+            // let onBind/the grant post the notification.
+            startService(new Intent(this, LedService.class));
+            append("\u00b7 Bluetooth missing: starting without the foreground notification");
+        }
         append("start requested");
         refreshStatus();
     }
@@ -200,6 +257,7 @@ public class SettingsActivity extends Activity {
 
     private void refreshStatus() {
         runOnUiThread(() -> {
+            updateGrantButton();
             if (service == null) {
                 status.setText("Service not bound");
                 return;
@@ -213,6 +271,16 @@ public class SettingsActivity extends Activity {
                 status.setText("Service gone: " + error.getMessage());
             }
         });
+    }
+
+    /** The grant button is the granted state: nothing left to ask for once granted. */
+    private void updateGrantButton() {
+        if (grantButton == null) {
+            return;
+        }
+        boolean granted = BlePermissions.granted(this);
+        grantButton.setText(granted ? "Bluetooth granted" : "Grant Bluetooth permissions");
+        grantButton.setEnabled(!granted);
     }
 
     private void append(String line) {

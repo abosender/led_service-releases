@@ -103,6 +103,13 @@ void onConnectionChanged(int transport, int status, String detail);
 app** (checklist step 2) — your client needs none. The service polls every 1.5 s while a client is
 registered.
 
+On Android 14+, a `connectedDevice` foreground service is refused until `BLUETOOTH_CONNECT` is granted,
+so a service created before the grant (first install, boot receiver, a client binding first) runs
+**without its notification** instead of crashing: it binds, answers AIDL and connects normally. Open the
+service app, tap **Grant Bluetooth permissions**, and the notification appears without a restart — or
+call `ensureForeground()` yourself; it is idempotent and exists for exactly that handshake. The boot
+receiver skips the start until the permission is there.
+
 ## Recipes
 
 Snippets assume a live handle in `service`, a registered callback, and `com.pega.ledservice.aidl` imports:

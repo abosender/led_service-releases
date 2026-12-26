@@ -1,4 +1,4 @@
-# LED Service 1.0.3 — reference package
+# LED Service 1.0.5 — reference package
 
 Android AIDL service that controls a Pega LED strip over Wi-Fi (HTTP) or BLE,
 plus a sample app that shows the same control screen through three different
@@ -35,7 +35,7 @@ It is the same artifact as release
 Published artifacts live in the public releases repo (one branch per version):
 
 ```
-https://github.com/abosender/led_service-releases/releases/download/v1.0.3/led_service-1.0.3.zip
+https://github.com/abosender/led_service-releases/releases/download/v1.0.5/led_service-1.0.5.zip
 ```
 
 The source repo stays private; this package and that branch contain the same files.
@@ -44,10 +44,10 @@ The source repo stays private; this package and that branch contain the same fil
 
 | Path | What it is |
 |---|---|
-| `apk/ledservice-1.0.3.apk` | The service app (`com.pega.ledservice`). Install once, open it once, grant Bluetooth, start it |
-| `apk/sample-1.0.3.apk` | Sample app (`com.pega.ledservice.sample`). Same screen, switch the API mode in the top bar |
-| `aar/aidl-1.0.3.aar` | AIDL contract (`ILedService`, `ILedCallback`, `LedState`, `LedContract`) for your own app |
-| `aar/transport-1.0.3.aar` | Optional HTTP/BLE transports + `LedJson` codec, used by the service and the direct sample modes |
+| `apk/ledservice-1.0.5.apk` | The service app (`com.pega.ledservice`). Install once, open it once, grant Bluetooth, start it |
+| `apk/sample-1.0.5.apk` | Sample app (`com.pega.ledservice.sample`). Same screen, switch the API mode in the top bar |
+| `aar/aidl-1.0.5.aar` | AIDL contract (`ILedService`, `ILedCallback`, `LedState`, `LedContract`) for your own app |
+| `aar/transport-1.0.5.aar` | Optional HTTP/BLE transports + `LedJson` codec, used by the service and the direct sample modes |
 | `docs/` | Integration guides: `README.md` (which path), `web-api.md`, `ble-api.md`, `aidl-service.md`, `architecture.md` |
 | `docs/ubuntu/` | Linux side: `ubuntu.md` (5-minute setup), `linux-ble.md` (BlueZ agent, MTU, framing), `ledctl.py`, `command-builder.html` |
 | `source/` | Complete Gradle project: `:aidl`, `:transport`, `:service`, `:sample` |
@@ -68,10 +68,10 @@ the service owns the radio.
 
 ## Quick start (5 minutes)
 
-1. `adb install -r apk/ledservice-1.0.3.apk`
+1. `adb install -r apk/ledservice-1.0.5.apk`
 2. Open **LED Service** once → **Grant Bluetooth** → **Start service**.
    It auto-starts at boot afterwards and keeps a foreground notification.
-3. `adb install -r apk/sample-1.0.3.apk`
+3. `adb install -r apk/sample-1.0.5.apk`
 4. Open **LED Service Sample**. In the top bar choose:
    - `AIDL` → tap **Wi-Fi** or **BLE**; the service connects.
    - `Wi-Fi direct` → only the Wi-Fi pill is shown; the tablet must already be
@@ -128,7 +128,7 @@ Artifacts: `service/build/outputs/apk/debug/service-debug.apk`,
 The AIDL AAR: `./gradlew :aidl:assembleDebug` →
 `aidl/build/outputs/aar/aidl-debug.aar`.
 
-## What changed in 1.0.3
+## What changed in 1.0.5
 
 - First numbered customer drop aligned with firmware **2.2.8**: the guides and
   the sample describe a board that boots with 30 LEDs and keeps 8 bonds.

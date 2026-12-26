@@ -103,7 +103,8 @@ public class MainActivity extends Activity {
 
     /** Same defaults as the reference app before any board state arrives. */
     private static final int DEFAULT_BRIGHTNESS = 100;
-    private static final int DEFAULT_LED_COUNT = 72;
+    /** Firmware 2.2.7+ ships 30 LEDs by default; the board's count replaces this on connect. */
+    private static final int DEFAULT_LED_COUNT = 30;
     private static final int DEFAULT_BREATHE_PERIOD_MS = 1500;
     private static final int DEFAULT_BREATHE_MIN = 0;
     private static final int DEFAULT_FLOW_PERIOD_MS = 1000;
@@ -1416,6 +1417,13 @@ public class MainActivity extends Activity {
                 return;
             }
         }
+        if (link instanceof AidlLink && !((AidlLink) link).isBound()) {
+            // Nothing to send the request to: the service process is not alive (a
+            // crash, or a stop from the settings screen). Staying silent here is what
+            // made the pill look dead, so answer on screen and in the pane.
+            failRequest("LED Service not bound — open the LED Service app to start it");
+            return;
+        }
         link.connectBle("");
     }
 
@@ -1426,7 +1434,25 @@ public class MainActivity extends Activity {
             deferConnect(LedContract.TRANSPORT_WIFI);
             return;
         }
+        if (link instanceof AidlLink && !((AidlLink) link).isBound()) {
+            failRequest("LED Service not bound — open the LED Service app to start it");
+            return;
+        }
         link.connectWifi(WIFI_SSID, WIFI_PASSWORD);
+    }
+
+    /**
+     * A pill tap that cannot be served at all: one log line, one toast, and the
+     * selection cleared so the pill does not keep a link that was never attempted.
+     */
+    private void failRequest(String message) {
+        log("✕ " + modeName(mode) + " · " + message);
+        toast(message);
+        requestedTransport = LedContract.TRANSPORT_NONE;
+        selectedTransport = LedContract.TRANSPORT_NONE;
+        updatePills();
+        setStatus(false);
+        updateDetail();
     }
 
     /** Queues a pill tap that raced the tail of a mode switch. */
@@ -1446,7 +1472,10 @@ public class MainActivity extends Activity {
                 requestedTransport = LedContract.TRANSPORT_NONE;
                 selectedTransport = LedContract.TRANSPORT_NONE;
                 updatePills();
+                // Dismissing the dialog lands here too: say so on screen, because the
+                // log pane is collapsed by default and the tap would look ignored.
                 log("✕ BLE permission denied");
+                toast("Bluetooth permission denied — tap BLE again");
                 return;
             }
         }

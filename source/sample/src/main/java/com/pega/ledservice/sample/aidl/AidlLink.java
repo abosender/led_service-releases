@@ -94,6 +94,11 @@ public final class AidlLink implements ControlLink {
         return info == null ? "" : info;
     }
 
+    /** False while the service binder is not held (service dead or never bound). */
+    public boolean isBound() {
+        return client.isBound();
+    }
+
     @Override
     public String getStateJson() {
         String json = client.getStateJson();

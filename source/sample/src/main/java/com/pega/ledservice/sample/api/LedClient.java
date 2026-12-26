@@ -103,7 +103,16 @@ public final class LedClient {
             return true;
         }
         Intent intent = new Intent(LedContract.ACTION_BIND).setPackage(LedContract.SERVICE_PACKAGE);
-        binding = context.bindService(intent, connection, Context.BIND_AUTO_CREATE);
+        try {
+            binding = context.bindService(intent, connection, Context.BIND_AUTO_CREATE);
+        } catch (SecurityException error) {
+            // The service's CONTROL permission is not held: a normal permission is
+            // dropped when the service app is reinstalled, and bindService throws
+            // instead of returning false. Refuse like an impossible bind.
+            binding = false;
+            log("✕ bindService refused — " + error.getMessage());
+            return false;
+        }
         if (!binding) {
             log("✕ bindService refused — is " + LedContract.SERVICE_PACKAGE + " installed?");
             return false;

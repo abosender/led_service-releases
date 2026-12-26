@@ -32,6 +32,8 @@ endpoints, or the BLE GATT protocol. Layering and dependency rules: [architectur
 
 ## Rules that bite on every path
 
+- **Grant Bluetooth in the service app once.** On Android 14+ the service cannot post its notification
+  before that grant; it still binds and connects, so a missing notification is not a missing link.
 - No push. Poll `GET /api/v1/state` (HTTP) or send `{"op":"get"}` (BLE) every 1–2 s. The AIDL service
   does this for you while a client is registered.
 - `save` is device-wide: `none` = RAM only, `auto` = NVS about 1 s after edits stop, `now` = save

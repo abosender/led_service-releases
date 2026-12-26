@@ -85,6 +85,10 @@ public class LedService extends Service {
     /** The live link; assigned and closed on the worker only. */
     private volatile LedTransport link;
     private volatile boolean destroyed;
+    /** True once the typed {@code startForeground} handshake was accepted. */
+    private volatile boolean foreground;
+    /** True while the handshake is refused, so the deferral is logged once. */
+    private volatile boolean foregroundDeferred;
 
     private final Runnable poller = new Runnable() {
         @Override
@@ -105,11 +109,14 @@ public class LedService extends Service {
     public void onCreate() {
         super.onCreate();
         createChannel();
-        startForegroundNow();
+        ensureForeground();
     }
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        // Every start is a chance the permission landed since the last attempt: a
+        // BOOT start, the settings screen's Start button, an ensureForeground() call.
+        ensureForeground();
         if (intent != null && ACTION_BOOT.equals(intent.getAction())) {
             restoreAfterBoot();
         }
@@ -123,6 +130,9 @@ public class LedService extends Service {
             Log.w(TAG, "bind refused: " + LedContract.PERMISSION_CONTROL + " not granted");
             return null;
         }
+        // A client binding is the first moment a fresh install can carry a
+        // connectedDevice foreground service: retry the handshake here.
+        ensureForeground();
         return binder;
     }
 
@@ -154,6 +164,12 @@ public class LedService extends Service {
         public int features() {
             return LedContract.FEATURE_BLE | LedContract.FEATURE_LED_COUNT
                     | LedContract.FEATURE_PHASE | LedContract.FEATURE_JSON;
+        }
+
+        @Override
+        public void ensureForeground() {
+            // Client thread: the handshake belongs on the main thread, like onCreate.
+            main.post(LedService.this::ensureForeground);
         }
 
         @Override
@@ -906,7 +922,24 @@ public class LedService extends Service {
                 .build();
     }
 
-    private void startForegroundNow() {
+    /**
+     * Posts the foreground notification with the {@code connectedDevice} type, once.
+     *
+     * <p>Android 14+ refuses that type unless the app holds
+     * {@code FOREGROUND_SERVICE_CONNECTED_DEVICE} <em>and</em> one runtime permission
+     * of the group ({@code BLUETOOTH_CONNECT} here). A fresh install binds — or is
+     * started by {@link BootReceiver} — before the user ever granted Bluetooth, so
+     * the call throws instead of degrading. Catching it keeps the service alive
+     * without the notification; the process is not allowed to die in {@code onCreate}
+     * over a permission the user has not been asked for yet.
+     *
+     * <p>Idempotent: a second call is a no-op, and the same notification id is used
+     * for every later update, so a granted permission never adds a second entry.
+     */
+    private void ensureForeground() {
+        if (destroyed || foreground) {
+            return;
+        }
         Notification notification = buildNotification();
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -915,15 +948,25 @@ public class LedService extends Service {
             } else {
                 startForeground(NOTIFICATION_ID, notification);
             }
-        } catch (RuntimeException error) {
-            // Missing connectedDevice prerequisite permission: stay alive without the type.
-            Log.w(TAG, "startForeground(connectedDevice) failed: " + error.getMessage());
-            startForeground(NOTIFICATION_ID, notification);
+            foreground = true;
+            foregroundDeferred = false;
+            Log.i(TAG, "foreground service started · connectedDevice");
+        } catch (SecurityException | IllegalStateException error) {
+            // Refused, not fatal: the caller's permission state is the only blocker,
+            // and every start/bind/grant retries this same handshake. The untyped
+            // startForeground() is no way out: on API 34+ it applies the manifest
+            // type and throws the very same exception.
+            if (!foregroundDeferred) {
+                foregroundDeferred = true;
+                Log.w(TAG, "\u00b7 foreground service deferred: " + error.getMessage());
+            }
         }
     }
 
     private void updateNotification() {
-        if (destroyed) {
+        if (destroyed || !foreground) {
+            // Not a foreground service (yet): there is no notification to refresh,
+            // and posting a plain one would outlive the service.
             return;
         }
         NotificationManager manager = getSystemService(NotificationManager.class);
